@@ -1,0 +1,13 @@
+__pycache__
+.venv
+env
+venv
+*.pyc
+*.pyo
+dist
+build
+*.egg-info
+.git
+dataset/*.csv
+backend/model.pkl
+backend/scaler.pkl

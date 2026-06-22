@@ -1,0 +1,138 @@
+{
+  "accuracy": 0.994763,
+  "roc_auc": 0.998666,
+  "precision": 0.994413,
+  "recall": 0.992565,
+  "f1_score": 0.993488,
+  "f1_weighted": 0.994762,
+  "support_phishing": 1614,
+  "support_legitimate": 2396,
+  "confusion_matrix": [
+    [
+      2387,
+      9
+    ],
+    [
+      12,
+      1602
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.9949979157982493,
+      "recall": 0.9962437395659433,
+      "f1-score": 0.9956204379562044,
+      "support": 2396.0
+    },
+    "1": {
+      "precision": 0.994413407821229,
+      "recall": 0.9925650557620818,
+      "f1-score": 0.9934883720930232,
+      "support": 1614.0
+    },
+    "accuracy": 0.9947630922693267,
+    "macro avg": {
+      "precision": 0.9947056618097392,
+      "recall": 0.9944043976640125,
+      "f1-score": 0.9945544050246138,
+      "support": 4010.0
+    },
+    "weighted avg": {
+      "precision": 0.9947626549815632,
+      "recall": 0.9947630922693267,
+      "f1-score": 0.9947622947384551,
+      "support": 4010.0
+    }
+  },
+  "feature_importances": [
+    {
+      "feature": "IsHTTPS",
+      "importance": 0.510042
+    },
+    {
+      "feature": "NoOfOtherSpecialCharsInURL",
+      "importance": 0.100005
+    },
+    {
+      "feature": "NoOfDigitsInURL",
+      "importance": 0.079821
+    },
+    {
+      "feature": "SpecialCharRatioInURL",
+      "importance": 0.058364
+    },
+    {
+      "feature": "NoOfLettersInURL",
+      "importance": 0.054303
+    },
+    {
+      "feature": "URLLength",
+      "importance": 0.047187
+    },
+    {
+      "feature": "CharContinuationRate",
+      "importance": 0.035592
+    },
+    {
+      "feature": "DotCount",
+      "importance": 0.024524
+    },
+    {
+      "feature": "NoOfSubDomain",
+      "importance": 0.022322
+    },
+    {
+      "feature": "DomainLength",
+      "importance": 0.02013
+    },
+    {
+      "feature": "URLEntropy",
+      "importance": 0.017798
+    },
+    {
+      "feature": "HyphenCount",
+      "importance": 0.015906
+    },
+    {
+      "feature": "TLDLength",
+      "importance": 0.012713
+    },
+    {
+      "feature": "SuspiciousKeywordCount",
+      "importance": 0.00113
+    },
+    {
+      "feature": "NoOfQMarkInURL",
+      "importance": 0.000142
+    },
+    {
+      "feature": "NoOfEqualsInURL",
+      "importance": 1.7e-05
+    },
+    {
+      "feature": "IsDomainIP",
+      "importance": 4e-06
+    },
+    {
+      "feature": "NoOfAmpersandInURL",
+      "importance": 1e-06
+    }
+  ],
+  "label_distribution": {
+    "0": 11980,
+    "1": 8069
+  },
+  "dataset": {
+    "path": "C:\\Users\\win\\Desktop\\AI-Phishing-URL-Detection\\dataset\\phishing_dataset_v2.xml",
+    "total_records": 20049,
+    "test_size": 0.2
+  },
+  "model": {
+    "type": "RandomForestClassifier",
+    "n_estimators": 200,
+    "max_depth": 20,
+    "random_state": 42,
+    "class_weight": "balanced",
+    "feature_count": 18
+  }
+}

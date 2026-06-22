@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Phishing URL Detector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              ink: '#0f172a',
+              moss: '#14b8a6',
+              danger: '#ef4444',
+              warm: '#f59e0b'
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      .spinner {
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-top-color: white;
+        border-radius: 9999px;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(20,184,166,0.18),_transparent_32%),linear-gradient(135deg,_#020617_0%,_#0f172a_50%,_#111827_100%)] text-slate-100">
+    <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-4 py-8 lg:px-8">
+      <section class="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-black/20 backdrop-blur">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-3xl">
+            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-moss/80">AI-based phishing detection</p>
+            <h1 class="mt-3 text-3xl font-semibold text-white md:text-5xl">Analyze a URL, inspect the features, and review the risk score.</h1>
+            <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-300">This interface sends the URL to the Flask API, shows the extracted features, and keeps a local history of the URLs you have checked.</p>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-slate-950/70 px-4 py-3 text-sm text-slate-200">
+            <div class="text-xs uppercase tracking-widest text-slate-400">API health</div>
+            <div id="healthText" class="mt-1 text-base font-medium text-white">Checking...</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid gap-6 lg:grid-cols-[1.55fr_0.95fr]">
+        <div class="rounded-3xl border border-white/10 bg-slate-950/75 p-6 shadow-xl shadow-black/25">
+          <label for="url" class="mb-2 block text-sm font-medium text-slate-200">Enter a URL</label>
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <input id="url" type="text" class="w-full rounded-2xl border border-white/10 bg-slate-900/80 px-4 py-3 text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-moss" placeholder="https://example.com" />
+            <button id="go" class="inline-flex items-center justify-center gap-2 rounded-2xl bg-moss px-5 py-3 font-medium text-white transition hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-60">
+              <span id="buttonLabel">Analyze</span>
+              <span id="spinner" class="spinner hidden"></span>
+            </button>
+          </div>
+          <p id="errorBox" class="mt-3 hidden rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-rose-200"></p>
+
+          <div class="mt-6 grid gap-4 md:grid-cols-3">
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div class="text-xs uppercase tracking-widest text-slate-400">Prediction</div>
+              <div id="predictionBadge" class="mt-2 inline-flex rounded-full bg-slate-700 px-3 py-1 text-sm font-semibold text-white">-</div>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div class="text-xs uppercase tracking-widest text-slate-400">Confidence</div>
+              <div id="confidenceValue" class="mt-2 text-2xl font-semibold text-white">-</div>
+            </div>
+            <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div class="text-xs uppercase tracking-widest text-slate-400">Threat</div>
+              <div id="threatValue" class="mt-2 text-2xl font-semibold text-white">-</div>
+            </div>
+          </div>
+
+          <div class="mt-6 overflow-hidden rounded-3xl border border-white/10 bg-slate-900/80">
+            <div class="flex items-center justify-between border-b border-white/10 px-4 py-3 text-sm text-slate-300">
+              <span>Raw response</span>
+              <span id="methodValue" class="rounded-full bg-white/5 px-3 py-1 text-xs uppercase tracking-wider">-</span>
+            </div>
+            <pre id="out" class="max-h-[34rem] overflow-auto px-4 py-4 text-xs leading-6 text-slate-200">No result yet.</pre>
+          </div>
+        </div>
+
+        <aside class="rounded-3xl border border-white/10 bg-slate-950/75 p-6 shadow-xl shadow-black/25">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-white">Recent checks</h2>
+            <button id="clearHistory" class="text-xs font-medium uppercase tracking-wider text-slate-400 transition hover:text-white">Clear</button>
+          </div>
+          <div id="historyList" class="mt-4 space-y-3"></div>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const HISTORY_KEY = 'phishing_url_history_v2'
+      const $ = (id) => document.getElementById(id)
+
+      function loadHistory() {
+        try {
+          return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+        } catch {
+          return []
+        }
+      }
+
+      function saveHistory(items) {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 10)))
+      }
+
+      function addHistoryItem(item) {
+        const history = loadHistory().filter((entry) => entry.url !== item.url)
+        history.unshift(item)
+        saveHistory(history)
+        renderHistory()
+      }
+
+      function setLoading(isLoading) {
+        $('go').disabled = isLoading
+        $('spinner').classList.toggle('hidden', !isLoading)
+        $('buttonLabel').textContent = isLoading ? 'Analyzing' : 'Analyze'
+      }
+
+      function showError(message) {
+        const box = $('errorBox')
+        if (!message) {
+          box.classList.add('hidden')
+          box.textContent = ''
+          return
+        }
+        box.textContent = message
+        box.classList.remove('hidden')
+      }
+
+      function badgeStyles(label) {
+        if (label === 'phishing') return 'bg-rose-500/15 text-rose-200 ring-1 ring-rose-400/30'
+        if (label === 'legitimate') return 'bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/30'
+        return 'bg-slate-700 text-slate-100'
+      }
+
+      function renderResult(data) {
+        $('out').textContent = JSON.stringify(data, null, 2)
+        const label = (data.prediction_label || (data.prediction === 1 ? 'phishing' : 'legitimate')).toLowerCase()
+        const conf = data.confidence != null ? `${Math.round(data.confidence * 1000) / 10}%` : 'n/a'
+        $('predictionBadge').textContent = label.toUpperCase()
+        $('predictionBadge').className = `mt-2 inline-flex rounded-full px-3 py-1 text-sm font-semibold ${badgeStyles(label)}`
+        $('confidenceValue').textContent = conf
+        $('threatValue').textContent = data.threat_level || 'n/a'
+        $('methodValue').textContent = data.used || 'n/a'
+      }
+
+      function renderHistory() {
+        const history = loadHistory()
+        const list = $('historyList')
+        if (!history.length) {
+          list.innerHTML = '<div class="rounded-2xl border border-dashed border-white/10 p-4 text-sm text-slate-400">No URLs checked yet.</div>'
+          return
+        }
+
+        list.innerHTML = history.map((entry) => {
+          const label = (entry.label || 'n/a').toLowerCase()
+          return `
+            <button data-url="${entry.url}" class="history-item w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-left transition hover:border-moss/30 hover:bg-white/10">
+              <div class="truncate text-sm font-medium text-white">${entry.url}</div>
+              <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span class="rounded-full px-2 py-1 ${badgeStyles(label)}">${label.toUpperCase()}</span>
+                <span>${entry.confidence ?? 'n/a'}%</span>
+                <span>${entry.used || 'n/a'}</span>
+              </div>
+            </button>`
+        }).join('')
+
+        document.querySelectorAll('.history-item').forEach((item) => {
+          item.addEventListener('click', async () => {
+            $('url').value = item.dataset.url
+            await runAnalysis()
+          })
+        })
+      }
+
+      async function runAnalysis() {
+        const url = $('url').value.trim()
+        if (!url) {
+          showError('Enter a URL before analyzing.')
+          return
+        }
+
+        showError('')
+        setLoading(true)
+        try {
+          const resp = await fetch(`/features?url=${encodeURIComponent(url)}`)
+          const data = await resp.json()
+          if (!resp.ok) {
+            throw new Error(data.message || data.error || 'Request failed')
+          }
+
+          renderResult(data)
+          addHistoryItem({
+            url,
+            label: data.prediction_label || (data.prediction === 1 ? 'phishing' : 'legitimate'),
+            confidence: data.confidence != null ? Math.round(data.confidence * 1000) / 10 : null,
+            used: data.used || 'n/a'
+          })
+        } catch (error) {
+          showError(error.message)
+        } finally {
+          setLoading(false)
+        }
+      }
+
+      $('go').addEventListener('click', runAnalysis)
+      $('url').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') runAnalysis()
+      })
+      $('clearHistory').addEventListener('click', () => {
+        localStorage.removeItem(HISTORY_KEY)
+        renderHistory()
+      })
+
+      fetch('/health')
+        .then((response) => response.json())
+        .then((data) => {
+          $('healthText').textContent = `${data.status.toUpperCase()} • v${data.version}`
+        })
+        .catch(() => {
+          $('healthText').textContent = 'Unavailable'
+        })
+
+      renderHistory()
+    </script>
+  </body>
+</html>
